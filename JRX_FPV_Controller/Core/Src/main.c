@@ -28,6 +28,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -62,6 +63,16 @@ uint8_t nextionRx[128] = {0};
 uint16_t nextionRxLen = 0;
 HAL_StatusTypeDef nextionStatus;
 
+
+// Nextion Touch Event
+uint8_t rxByte;
+uint8_t touchPacket[7];
+uint8_t rxIndex = 0;
+
+volatile uint8_t touchEvent = 0;
+
+uint32_t touchCount = 0;
+char lcdCmd[64];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -128,39 +139,73 @@ int main(void)
   // Initialize Nextion display
   Nextion_SendCommand("dim=100");
   Nextion_SendCommand("page 0");
+  Nextion_SendCommand("n0.val=0");
 
-  /* USER CODE END 2 */
+  HAL_UART_Receive_IT(&huart2, &rxByte, 1);
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
+  /* USER CODE BEGIN WHILE */
   while (1)
   {
     /* USER CODE END WHILE */
+
     MX_USB_HOST_Process();
 
     /* USER CODE BEGIN 3 */
+
+    // Process Nextion Touch Event
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    uint8_t event = touchEvent;
+    touchEvent = 0;
+
+    __set_PRIMASK(primask);
+
+    if (event == 4)
+    {
+        touchCount++;
+
+        snprintf(lcdCmd, sizeof(lcdCmd),
+                 "n0.val=%lu", (unsigned long)touchCount);
+
+        Nextion_SendCommand(lcdCmd);
+    }
+    else if (event == 5)
+    {
+        touchCount = 0;
+
+        Nextion_SendCommand("n0.val=0");
+    }
+
+    // LED Chaser
     if (HAL_GetTick() - lastLedTick >= 250)
-       {
-           lastLedTick = HAL_GetTick();
+    {
+        lastLedTick = HAL_GetTick();
 
-           // Turn off all LEDs
-           HAL_GPIO_WritePin(GPIOD,
-               GPIO_PIN_12 | GPIO_PIN_13 |
-               GPIO_PIN_14 | GPIO_PIN_15,
-               GPIO_PIN_RESET);
+        // Turn off all LEDs
+        HAL_GPIO_WritePin(GPIOD,
+            GPIO_PIN_12 | GPIO_PIN_13 |
+            GPIO_PIN_14 | GPIO_PIN_15,
+            GPIO_PIN_RESET);
 
-           // Turn on current LED
-           HAL_GPIO_WritePin(GPIOD,
-               ledPins[ledIndex], GPIO_PIN_SET);
+        // Turn on current LED
+        HAL_GPIO_WritePin(GPIOD,
+            ledPins[ledIndex], GPIO_PIN_SET);
 
-           // Move to next LED
-           ledIndex = (ledIndex + 1) % 4;
-       }
+        // Move to next LED
+        ledIndex = (ledIndex + 1) % 4;
+    }
   }
   /* USER CODE END 3 */
 }
+
+
+
 
 /**
   * @brief System Clock Configuration
@@ -216,6 +261,40 @@ void Nextion_SendCommand(const char *cmd)
         (uint8_t *)cmd, strlen(cmd), 100);
 
     HAL_UART_Transmit(&huart2, end, 3, 100);
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART2)
+    {
+        // Find packet start
+        if (rxIndex == 0 && rxByte != 0x65)
+        {
+            HAL_UART_Receive_IT(&huart2, &rxByte, 1);
+            return;
+        }
+
+        touchPacket[rxIndex++] = rxByte;
+
+        // Complete 7-byte packet
+        if (rxIndex >= 7)
+        {
+            if (touchPacket[0] == 0x65 &&
+                touchPacket[1] == 0x00 &&
+                touchPacket[3] == 0x00 &&
+                touchPacket[4] == 0xFF &&
+                touchPacket[5] == 0xFF &&
+                touchPacket[6] == 0xFF)
+            {
+                touchEvent = touchPacket[2];
+            }
+
+            rxIndex = 0;
+        }
+
+        // Enable next byte reception
+        HAL_UART_Receive_IT(&huart2, &rxByte, 1);
+    }
 }
 /* USER CODE END 4 */
 
