@@ -1,0 +1,322 @@
+\# JRX FPV Controller
+
+
+
+DIY FPV Radio Controller based on STM32F407, Nextion HMI, PlayStation 5 DualSense, and ExpressLRS.
+
+
+
+Developed by JRX Diagnostics.
+
+
+
+\*\*Current Version:\*\* v0.1.0
+
+
+
+\## 1. Project Objective
+
+
+
+Develop a customizable FPV radio controller from scratch using embedded hardware, USB Host communication, and the CRSF protocol.
+
+
+
+\## 2. Hardware
+
+
+
+| Component | Specification |
+
+|---|---|
+
+| MCU Board | STM32F407G-DISC1 |
+
+| Processor | ARM Cortex-M4 |
+
+| CPU Clock | 168 MHz |
+
+| Flash Memory | 1 MB |
+
+| RAM | 192 KB |
+
+| Display | Nextion NX4024K032\_011R |
+
+| Resolution | 400 × 240 |
+
+| Input Controller | PS5 DualSense (Planned) |
+
+| RF Module | ExpressLRS (Planned) |
+
+
+
+\## 3. Development Environment
+
+
+
+\- STM32CubeIDE 2.3.0
+
+\- STM32CubeMX 6.19.0
+
+\- STM32CubeF4 V1.28.3
+
+\- Nextion Editor 1.68.2
+
+\- C Programming Language
+
+\- Git / GitHub
+
+\- Windows 11
+
+
+
+\## 4. Hardware Architecture
+
+
+
+&#x20;   PS5 DualSense
+
+&#x20;        |
+
+&#x20;     USB Host
+
+&#x20;        |
+
+&#x20;   STM32F407 -------- UART -------- Nextion LCD
+
+&#x20;        |
+
+&#x20;    UART / CRSF
+
+&#x20;        |
+
+&#x20;   ELRS TX Module
+
+&#x20;        |
+
+&#x20;     RF Link
+
+&#x20;        |
+
+&#x20;   ELRS Receiver
+
+&#x20;        |
+
+&#x20;   Flight Controller
+
+
+
+\## 5. GPIO Configuration
+
+
+
+| Pin | Function |
+
+|---|---|
+
+| PD12 | Green LED |
+
+| PD13 | Orange LED |
+
+| PD14 | Red LED |
+
+| PD15 | Blue LED |
+
+| PA2 | USART2 TX |
+
+| PA3 | USART2 RX |
+
+| PA11 | USB OTG FS DM |
+
+| PA12 | USB OTG FS DP |
+
+
+
+\## 6. Nextion Wiring
+
+
+
+| Nextion | STM32 |
+
+|---|---|
+
+| +5V | 5V Power Supply |
+
+| TX | PA3 |
+
+| RX | PA2 |
+
+| GND | Common GND |
+
+
+
+UART configuration: 9600 bps, 8N1.
+
+
+
+\## 7. Repository Structure
+
+
+
+&#x20;   FPVProj/
+
+&#x20;   ├── JRX\_FPV\_Controller/
+
+&#x20;   │   ├── Core/
+
+&#x20;   │   ├── Drivers/
+
+&#x20;   │   ├── Middlewares/
+
+&#x20;   │   └── JRX\_FPV\_Controller.ioc
+
+&#x20;   ├── Nextion/
+
+&#x20;   │   └── JRX\_FPV\_Display.HMI
+
+&#x20;   ├── .gitignore
+
+&#x20;   └── README.md
+
+
+
+\## 8. Development Roadmap
+
+
+
+\### v0.1.0 — Hardware Foundation
+
+
+
+\- \[x] STM32 development environment
+
+\- \[x] System clock configuration
+
+\- \[x] LED chaser test
+
+\- \[x] USART2 configuration
+
+\- \[x] Nextion bidirectional communication
+
+\- \[x] Nextion brightness control
+
+\- \[x] RGB565 graphics test
+
+\- \[x] Nextion GUI development
+
+\- \[x] microSD firmware update
+
+\- \[x] GitHub repository setup
+
+
+
+\### v0.2.0 — Input Controller
+
+
+
+\- \[ ] PS5 DualSense USB Host connection
+
+\- \[ ] HID report parsing
+
+\- \[ ] Joystick axis processing
+
+\- \[ ] Button processing
+
+\- \[ ] Real-time LCD monitoring
+
+
+
+\### v0.3.0 — RF Communication
+
+
+
+\- \[ ] CRSF packet encoder
+
+\- \[ ] ExpressLRS TX module integration
+
+\- \[ ] Channel mapping
+
+\- \[ ] Telemetry processing
+
+\- \[ ] Failsafe implementation
+
+
+
+\### v0.4.0 — Controller System
+
+
+
+\- \[ ] Stick calibration
+
+\- \[ ] Channel configuration
+
+\- \[ ] Battery monitoring
+
+\- \[ ] Model profiles
+
+\- \[ ] Settings persistence
+
+\- \[ ] Safety and arming logic
+
+
+
+\### v1.0.0 — Final Prototype
+
+
+
+\- \[ ] Custom controller enclosure
+
+\- \[ ] PCB design
+
+\- \[ ] Power management
+
+\- \[ ] System reliability testing
+
+\- \[ ] Flight testing
+
+
+
+\## 9. Development History
+
+
+
+\### December 6, 2026
+
+
+
+\- Created STM32F407 project.
+
+\- Configured 168 MHz system clock.
+
+\- Implemented non-blocking LED chaser.
+
+
+
+\### December 7, 2026
+
+
+
+\- Connected Nextion Enhanced LCD.
+
+\- Verified bidirectional UART communication.
+
+\- Received 67-byte Nextion connection response.
+
+\- Tested brightness and RGB565 graphics commands.
+
+\- Developed initial Nextion GUI.
+
+\- Successfully installed GUI using microSD.
+
+\- Initialized Git repository.
+
+\- Backed up project to private GitHub repository.
+
+
+
+\## 10. License
+
+
+
+Private development project. All rights reserved. Third-party components remain subject to their respective licenses.
+
