@@ -1,0 +1,27 @@
+# STM32 Build Output
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.map
+*.list
+*.hex
+*.bin
+*.su
+*.cyclo
+
+# IDE Workspace
+.metadata/
+*.log
+
+# STM32CubeMX Backup
+*.bak
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Temporary Files
+*.tmp
+*.swp
