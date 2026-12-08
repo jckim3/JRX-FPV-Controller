@@ -39,12 +39,14 @@ void MX_DriverVbusFS(uint8_t state)
   if(state == 0)
   {
     /* Drive high Charge pump */
-    data = GPIO_PIN_RESET;
+    //data = GPIO_PIN_RESET;
+    data = GPIO_PIN_SET;
   }
   else
   {
     /* Drive low Charge pump */
-    data = GPIO_PIN_SET;
+    //data = GPIO_PIN_SET;
+    data = GPIO_PIN_RESET;
   }
   /* USER CODE END PREPARE_GPIO_DATA_VBUS_FS */
   HAL_GPIO_WritePin(GPIOC,GPIO_PIN_0,(GPIO_PinState)data);
