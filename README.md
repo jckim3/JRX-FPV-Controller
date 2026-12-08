@@ -1,3 +1,12 @@
+### v0.2.3 - Nextion Driver Refactoring (2026-12-08)
+
+- Added nextion.c and nextion.h.
+- Separated UART communication from main.c.
+- Added reusable Nextion display APIs.
+- Implemented interrupt-based touch packet parsing.
+- Simplified application-level LCD and touch handling.
+
+
 ### v0.2.2 - PS4 Button and Trigger Support (2026-12-08)
 
 - Added PS4 button bit mask definitions.

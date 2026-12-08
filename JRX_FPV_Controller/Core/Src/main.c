@@ -31,6 +31,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "gamepad.h"
+#include "nextion.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -51,6 +52,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+
+// LED Control
 uint32_t lastLedTick = 0;
 uint8_t ledIndex = 0;
 
@@ -61,24 +64,14 @@ const uint16_t ledPins[4] = {
     GPIO_PIN_15   // Blue
 };
 
-uint8_t nextionRx[128] = {0};
-uint16_t nextionRxLen = 0;
-HAL_StatusTypeDef nextionStatus;
-
-
-// Nextion Touch Event
-uint8_t rxByte;
-uint8_t touchPacket[7];
-uint8_t rxIndex = 0;
-
-volatile uint8_t touchEvent = 0;
-
+// Touch Counter
 uint32_t touchCount = 0;
-char lcdCmd[64];
-uint32_t lastLcdTick = 0;
 
+// LCD Update Control
+uint32_t lastLcdTick = 0;
 uint8_t ps4Connected = 0;
 
+// Previous Joystick Values
 uint8_t lastLX = 128;
 uint8_t lastLY = 128;
 uint8_t lastRX = 128;
@@ -136,86 +129,78 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   Gamepad_Init();
+  Nextion_Init(&huart2);
+
 
   HAL_Delay(1000);
-
-  // Check Nextion communication
-  uint8_t cmd[] = "connect\xFF\xFF\xFF";
-
-  HAL_UART_Transmit(&huart2, cmd, sizeof(cmd)-1, 100);
-
-  nextionStatus = HAL_UART_Receive(
-      &huart2, nextionRx, sizeof(nextionRx)-1, 1000);
-
-  nextionRxLen = sizeof(nextionRx)-1 - huart2.RxXferCount;
 
   // Initialize Nextion display
   Nextion_SendCommand("dim=100");
   Nextion_SendCommand("page 0");
   Nextion_SendCommand("n0.val=0");
 
-  HAL_UART_Receive_IT(&huart2, &rxByte, 1);
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
 
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    /* USER CODE END WHILE */
-    MX_USB_HOST_Process();
+      /* USER CODE END WHILE */
 
-    /* USER CODE BEGIN 3 */
+      MX_USB_HOST_Process();
 
-    PS4_UpdateLCD();
+      /* USER CODE BEGIN 3 */
 
-    // Process Nextion Touch Event
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+      PS4_UpdateLCD();
 
-    uint8_t event = touchEvent;
-    touchEvent = 0;
+      // Process Nextion Touch Event
+      NextionTouchEvent_t event;
 
-    __set_PRIMASK(primask);
+      if (Nextion_GetTouchEvent(&event))
+      {
+          if (event.PageID == 0 && event.Event == 0)
+          {
+              switch (event.ComponentID)
+              {
+                  case 4:  // COUNT UP
+                      touchCount++;
+                      Nextion_SetNumber("n0", touchCount);
+                      break;
 
-    if (event == 4)
-    {
-        touchCount++;
+                  case 5:  // RESET
+                      touchCount = 0;
+                      Nextion_SetNumber("n0", touchCount);
+                      break;
 
-        snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n0.val=%lu", (unsigned long)touchCount);
+                  default:
+                      break;
+              }
+          }
+      }
 
-        Nextion_SendCommand(lcdCmd);
-    }
-    else if (event == 5)
-    {
-        touchCount = 0;
+      // LED Chaser
+      if (HAL_GetTick() - lastLedTick >= 250)
+      {
+          lastLedTick = HAL_GetTick();
 
-        Nextion_SendCommand("n0.val=0");
-    }
+          // Turn off all LEDs
+          HAL_GPIO_WritePin(GPIOD,
+              GPIO_PIN_12 | GPIO_PIN_13 |
+              GPIO_PIN_14 | GPIO_PIN_15,
+              GPIO_PIN_RESET);
 
-    // LED Chaser
-    if (HAL_GetTick() - lastLedTick >= 250)
-    {
-        lastLedTick = HAL_GetTick();
+          // Turn on current LED
+          HAL_GPIO_WritePin(GPIOD,
+              ledPins[ledIndex], GPIO_PIN_SET);
 
-        // Turn off all LEDs
-        HAL_GPIO_WritePin(GPIOD,
-            GPIO_PIN_12 | GPIO_PIN_13 |
-            GPIO_PIN_14 | GPIO_PIN_15,
-            GPIO_PIN_RESET);
-
-        // Turn on current LED
-        HAL_GPIO_WritePin(GPIOD,
-            ledPins[ledIndex], GPIO_PIN_SET);
-
-        // Move to next LED
-        ledIndex = (ledIndex + 1) % 4;
-    }
+          // Move to next LED
+          ledIndex = (ledIndex + 1) % 4;
+      }
   }
   /* USER CODE END 3 */
+
 }
 
 /**
@@ -264,49 +249,6 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-void Nextion_SendCommand(const char *cmd)
-{
-    uint8_t end[3] = {0xFF, 0xFF, 0xFF};
-
-    HAL_UART_Transmit(&huart2,
-        (uint8_t *)cmd, strlen(cmd), 100);
-
-    HAL_UART_Transmit(&huart2, end, 3, 100);
-}
-
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
-{
-    if (huart->Instance == USART2)
-    {
-        // Find packet start
-        if (rxIndex == 0 && rxByte != 0x65)
-        {
-            HAL_UART_Receive_IT(&huart2, &rxByte, 1);
-            return;
-        }
-
-        touchPacket[rxIndex++] = rxByte;
-
-        // Complete 7-byte packet
-        if (rxIndex >= 7)
-        {
-            if (touchPacket[0] == 0x65 &&
-                touchPacket[1] == 0x00 &&
-                touchPacket[3] == 0x00 &&
-                touchPacket[4] == 0xFF &&
-                touchPacket[5] == 0xFF &&
-                touchPacket[6] == 0xFF)
-            {
-                touchEvent = touchPacket[2];
-            }
-
-            rxIndex = 0;
-        }
-
-        // Enable next byte reception
-        HAL_UART_Receive_IT(&huart2, &rxByte, 1);
-    }
-}
 void PS4_UpdateLCD(void)
 {
     uint32_t now = HAL_GetTick();
@@ -326,17 +268,13 @@ void PS4_UpdateLCD(void)
 
         if (ps4Connected)
         {
-            Nextion_SendCommand(
-                "t1.txt=\"PS4 USB: CONNECTED\"");
-
-            Nextion_SendCommand("t1.pco=2016");
+            Nextion_SetText("t1", "PS4 USB: CONNECTED");
+            Nextion_SetColor("t1", 2016);
         }
         else
         {
-            Nextion_SendCommand(
-                "t1.txt=\"USB: DISCONNECTED\"");
-
-            Nextion_SendCommand("t1.pco=65504");
+            Nextion_SetText("t1", "USB: DISCONNECTED");
+            Nextion_SetColor("t1", 65504);
         }
     }
 
@@ -347,47 +285,30 @@ void PS4_UpdateLCD(void)
     if (gamepad.LX != lastLX)
     {
         lastLX = gamepad.LX;
-
-        snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n1.val=%u", (unsigned)gamepad.LX);
-
-        Nextion_SendCommand(lcdCmd);
+        Nextion_SetNumber("n1", gamepad.LX);
     }
 
     // Left Stick Y
     if (gamepad.LY != lastLY)
     {
         lastLY = gamepad.LY;
-
-        snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n2.val=%u", (unsigned)gamepad.LY);
-
-        Nextion_SendCommand(lcdCmd);
+        Nextion_SetNumber("n2", gamepad.LY);
     }
 
     // Right Stick X
     if (gamepad.RX != lastRX)
     {
         lastRX = gamepad.RX;
-
-        snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n3.val=%u", (unsigned)gamepad.RX);
-
-        Nextion_SendCommand(lcdCmd);
+        Nextion_SetNumber("n3", gamepad.RX);
     }
 
     // Right Stick Y
     if (gamepad.RY != lastRY)
     {
         lastRY = gamepad.RY;
-
-        snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n4.val=%u", (unsigned)gamepad.RY);
-
-        Nextion_SendCommand(lcdCmd);
+        Nextion_SetNumber("n4", gamepad.RY);
     }
 }
-
 /* USER CODE END 4 */
 
 /**
