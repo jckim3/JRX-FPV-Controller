@@ -30,6 +30,7 @@
 /* USER CODE BEGIN Includes */
 #include <string.h>
 #include <stdio.h>
+#include "gamepad.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -74,17 +75,6 @@ volatile uint8_t touchEvent = 0;
 
 uint32_t touchCount = 0;
 char lcdCmd[64];
-
-
-// PS4 Joystick Data
-uint8_t ps4LX = 128;
-uint8_t ps4LY = 128;
-uint8_t ps4RX = 128;
-uint8_t ps4RY = 128;
-
-uint32_t ps4LastReportTick = 0;
-uint32_t ps4ReportCount = 0;
-
 uint32_t lastLcdTick = 0;
 
 uint8_t ps4Connected = 0;
@@ -145,6 +135,7 @@ int main(void)
   MX_USB_HOST_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  Gamepad_Init();
 
   HAL_Delay(1000);
 
@@ -316,37 +307,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         HAL_UART_Receive_IT(&huart2, &rxByte, 1);
     }
 }
-
-void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)
-{
-    HID_HandleTypeDef *hid;
-
-    hid = (HID_HandleTypeDef *)
-          phost->pActiveClass->pData;
-
-    if (hid == NULL || hid->pData == NULL)
-        return;
-
-    uint32_t length =
-        USBH_LL_GetLastXferSize(phost, hid->InPipe);
-
-    if (length < 10)
-        return;
-
-    uint8_t *data = hid->pData;
-
-    if (data[0] != 0x01)
-        return;
-
-    ps4LX = data[1];
-    ps4LY = data[2];
-    ps4RX = data[3];
-    ps4RY = data[4];
-
-    ps4LastReportTick = HAL_GetTick();
-    ps4ReportCount++;
-}
-
 void PS4_UpdateLCD(void)
 {
     uint32_t now = HAL_GetTick();
@@ -358,9 +318,7 @@ void PS4_UpdateLCD(void)
     lastLcdTick = now;
 
     // Check PS4 communication
-    uint8_t connected =
-        (ps4ReportCount > 0 &&
-         now - ps4LastReportTick < 500);
+    uint8_t connected = Gamepad_IsConnected();
 
     if (connected != ps4Connected)
     {
@@ -385,46 +343,51 @@ void PS4_UpdateLCD(void)
     if (!ps4Connected)
         return;
 
-    if (ps4LX != lastLX)
+    // Left Stick X
+    if (gamepad.LX != lastLX)
     {
-        lastLX = ps4LX;
+        lastLX = gamepad.LX;
 
         snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n1.val=%u", (unsigned)ps4LX);
+                 "n1.val=%u", (unsigned)gamepad.LX);
 
         Nextion_SendCommand(lcdCmd);
     }
 
-    if (ps4LY != lastLY)
+    // Left Stick Y
+    if (gamepad.LY != lastLY)
     {
-        lastLY = ps4LY;
+        lastLY = gamepad.LY;
 
         snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n2.val=%u", (unsigned)ps4LY);
+                 "n2.val=%u", (unsigned)gamepad.LY);
 
         Nextion_SendCommand(lcdCmd);
     }
 
-    if (ps4RX != lastRX)
+    // Right Stick X
+    if (gamepad.RX != lastRX)
     {
-        lastRX = ps4RX;
+        lastRX = gamepad.RX;
 
         snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n3.val=%u", (unsigned)ps4RX);
+                 "n3.val=%u", (unsigned)gamepad.RX);
 
         Nextion_SendCommand(lcdCmd);
     }
 
-    if (ps4RY != lastRY)
+    // Right Stick Y
+    if (gamepad.RY != lastRY)
     {
-        lastRY = ps4RY;
+        lastRY = gamepad.RY;
 
         snprintf(lcdCmd, sizeof(lcdCmd),
-                 "n4.val=%u", (unsigned)ps4RY);
+                 "n4.val=%u", (unsigned)gamepad.RY);
 
         Nextion_SendCommand(lcdCmd);
     }
 }
+
 /* USER CODE END 4 */
 
 /**
