@@ -320,3 +320,15 @@ UART configuration: 9600 bps, 8N1.
 
 Private development project. All rights reserved. Third-party components remain subject to their respective licenses.
 
+### PS4 DualShock 4 Integration
+
+- Replaced PS5 DualSense with PS4 DualShock 4.
+- Built a custom 4-wire Micro USB cable.
+- Verified USB Host operation with ID pin open.
+- Added external 5V/2.5A power supply.
+- Corrected active-low VBUS power switch control.
+- Changed USB Host class from CDC to HID.
+- Added non-boot HID gamepad support.
+- Successfully completed USB enumeration.
+- Successfully received raw PS4 HID reports.
+
