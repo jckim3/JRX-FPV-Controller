@@ -24,6 +24,7 @@
 #include "usart.h"
 #include "usb_host.h"
 #include "gpio.h"
+#include "usbh_hid.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -73,6 +74,26 @@ volatile uint8_t touchEvent = 0;
 
 uint32_t touchCount = 0;
 char lcdCmd[64];
+
+
+// PS4 Joystick Data
+uint8_t ps4LX = 128;
+uint8_t ps4LY = 128;
+uint8_t ps4RX = 128;
+uint8_t ps4RY = 128;
+
+uint32_t ps4LastReportTick = 0;
+uint32_t ps4ReportCount = 0;
+
+uint32_t lastLcdTick = 0;
+
+uint8_t ps4Connected = 0;
+
+uint8_t lastLX = 128;
+uint8_t lastLY = 128;
+uint8_t lastRX = 128;
+uint8_t lastRY = 128;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -81,6 +102,7 @@ void MX_USB_HOST_Process(void);
 
 /* USER CODE BEGIN PFP */
 void Nextion_SendCommand(const char *cmd);
+void PS4_UpdateLCD(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -155,6 +177,8 @@ int main(void)
     MX_USB_HOST_Process();
 
     /* USER CODE BEGIN 3 */
+
+    PS4_UpdateLCD();
 
     // Process Nextion Touch Event
     uint32_t primask = __get_PRIMASK();
@@ -290,6 +314,115 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
         // Enable next byte reception
         HAL_UART_Receive_IT(&huart2, &rxByte, 1);
+    }
+}
+
+void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)
+{
+    HID_HandleTypeDef *hid;
+
+    hid = (HID_HandleTypeDef *)
+          phost->pActiveClass->pData;
+
+    if (hid == NULL || hid->pData == NULL)
+        return;
+
+    uint32_t length =
+        USBH_LL_GetLastXferSize(phost, hid->InPipe);
+
+    if (length < 10)
+        return;
+
+    uint8_t *data = hid->pData;
+
+    if (data[0] != 0x01)
+        return;
+
+    ps4LX = data[1];
+    ps4LY = data[2];
+    ps4RX = data[3];
+    ps4RY = data[4];
+
+    ps4LastReportTick = HAL_GetTick();
+    ps4ReportCount++;
+}
+
+void PS4_UpdateLCD(void)
+{
+    uint32_t now = HAL_GetTick();
+
+    // Update LCD every 100 ms
+    if (now - lastLcdTick < 100)
+        return;
+
+    lastLcdTick = now;
+
+    // Check PS4 communication
+    uint8_t connected =
+        (ps4ReportCount > 0 &&
+         now - ps4LastReportTick < 500);
+
+    if (connected != ps4Connected)
+    {
+        ps4Connected = connected;
+
+        if (ps4Connected)
+        {
+            Nextion_SendCommand(
+                "t1.txt=\"PS4 USB: CONNECTED\"");
+
+            Nextion_SendCommand("t1.pco=2016");
+        }
+        else
+        {
+            Nextion_SendCommand(
+                "t1.txt=\"USB: DISCONNECTED\"");
+
+            Nextion_SendCommand("t1.pco=65504");
+        }
+    }
+
+    if (!ps4Connected)
+        return;
+
+    if (ps4LX != lastLX)
+    {
+        lastLX = ps4LX;
+
+        snprintf(lcdCmd, sizeof(lcdCmd),
+                 "n1.val=%u", (unsigned)ps4LX);
+
+        Nextion_SendCommand(lcdCmd);
+    }
+
+    if (ps4LY != lastLY)
+    {
+        lastLY = ps4LY;
+
+        snprintf(lcdCmd, sizeof(lcdCmd),
+                 "n2.val=%u", (unsigned)ps4LY);
+
+        Nextion_SendCommand(lcdCmd);
+    }
+
+    if (ps4RX != lastRX)
+    {
+        lastRX = ps4RX;
+
+        snprintf(lcdCmd, sizeof(lcdCmd),
+                 "n3.val=%u", (unsigned)ps4RX);
+
+        Nextion_SendCommand(lcdCmd);
+    }
+
+    if (ps4RY != lastRY)
+    {
+        lastRY = ps4RY;
+
+        snprintf(lcdCmd, sizeof(lcdCmd),
+                 "n4.val=%u", (unsigned)ps4RY);
+
+        Nextion_SendCommand(lcdCmd);
     }
 }
 /* USER CODE END 4 */
