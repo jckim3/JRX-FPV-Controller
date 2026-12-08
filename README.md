@@ -1,3 +1,14 @@
+### v0.2.4 - RC Channel Mapping (2026-12-08)
+
+- Added rc_channels.c and rc_channels.h.
+- Implemented 16-channel AETR mapping.
+- Implemented RC channel range conversion (172-1811).
+- Added individual joystick center calibration.
+- Calibrated Yaw center to 121.
+- Implemented dead zone (±5).
+- Implemented basic failsafe channel values.
+- Kept throttle at minimum and ARM disabled.
+
 ### v0.2.3 - Nextion Driver Refactoring (2026-12-08)
 
 - Added nextion.c and nextion.h.

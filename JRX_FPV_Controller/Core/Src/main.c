@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include "gamepad.h"
 #include "nextion.h"
+#include "rc_channels.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -130,6 +131,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   Gamepad_Init();
   Nextion_Init(&huart2);
+  RC_Init();
 
 
   HAL_Delay(1000);
@@ -152,7 +154,7 @@ int main(void)
       MX_USB_HOST_Process();
 
       /* USER CODE BEGIN 3 */
-
+      RC_Update();
       PS4_UpdateLCD();
 
       // Process Nextion Touch Event
