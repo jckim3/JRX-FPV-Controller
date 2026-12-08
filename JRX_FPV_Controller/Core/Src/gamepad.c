@@ -69,3 +69,23 @@ void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)
     gamepad.LastReportTick = HAL_GetTick();
     gamepad.ReportCount++;
 }
+
+uint32_t Gamepad_GetButtons(void)
+{
+    return ((uint32_t)(gamepad.Buttons1 & 0xF0)) |
+           ((uint32_t)gamepad.Buttons2 << 8) |
+           ((uint32_t)gamepad.Buttons3 << 16);
+}
+
+uint8_t Gamepad_IsPressed(uint32_t button)
+{
+    if (!Gamepad_IsConnected())
+        return 0;
+
+    return (Gamepad_GetButtons() & button) != 0;
+}
+
+uint8_t Gamepad_GetDPad(void)
+{
+    return gamepad.Buttons1 & 0x0F;
+}

@@ -22,6 +22,29 @@ typedef struct
 
 } Gamepad_t;
 
+// PS4 Button Masks
+#define PS4_SQUARE    0x000010UL
+#define PS4_CROSS     0x000020UL
+#define PS4_CIRCLE    0x000040UL
+#define PS4_TRIANGLE  0x000080UL
+
+#define PS4_L1        0x000100UL
+#define PS4_R1        0x000200UL
+#define PS4_L2        0x000400UL
+#define PS4_R2        0x000800UL
+
+#define PS4_SHARE     0x001000UL
+#define PS4_OPTIONS   0x002000UL
+#define PS4_L3        0x004000UL
+#define PS4_R3        0x008000UL
+
+#define PS4_PS        0x010000UL
+#define PS4_TOUCHPAD  0x020000UL
+
+uint32_t Gamepad_GetButtons(void);
+uint8_t Gamepad_IsPressed(uint32_t button);
+uint8_t Gamepad_GetDPad(void);
+
 extern Gamepad_t gamepad;
 
 void Gamepad_Init(void);

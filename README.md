@@ -1,3 +1,14 @@
+### v0.2.2 - PS4 Button and Trigger Support (2026-12-08)
+
+- Added PS4 button bit mask definitions.
+- Implemented Gamepad_GetButtons().
+- Implemented Gamepad_IsPressed().
+- Implemented Gamepad_GetDPad().
+- Added L2/R2 analog trigger support.
+- Verified button and trigger data using Live Expressions.
+- Confirmed real-time HID data processing.
+
+
 \# JRX FPV Controller
 
 
