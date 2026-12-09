@@ -24,4 +24,6 @@ void Nextion_SetColor(const char *obj, uint16_t color);
 
 uint8_t Nextion_GetTouchEvent(NextionTouchEvent_t *event);
 
+uint8_t Nextion_GetCurrentPage(void);
+
 #endif

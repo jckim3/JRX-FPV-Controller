@@ -1,3 +1,17 @@
+### v0.2.9 - RC Channel Monitor (2026-12-08)
+
+- Added Nextion Channel Monitor page.
+- Added 16-channel numeric and progress bar displays.
+- Implemented page navigation.
+- Added 0x66 page ID packet handling.
+- Implemented page-specific LCD updates.
+- Added forced refresh on page transitions.
+- Optimized LCD updates using cached values.
+- Removed legacy touch counter test.
+- Added placeholder SETTINGS button.
+- ARM and throttle outputs remain disabled.
+
+
 ### v0.2.8 - Model Profile & AUX Channel Mapping (2026-12-08)
 
 - Added rc_model.c and rc_model.h.

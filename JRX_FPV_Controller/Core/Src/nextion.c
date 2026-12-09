@@ -13,6 +13,8 @@ static uint8_t rxIndex = 0;
 static volatile NextionTouchEvent_t touchEvent;
 static volatile uint8_t touchPending = 0;
 
+static volatile uint8_t currentPage = 0xFF;
+
 /* Initialization */
 
 void Nextion_Init(UART_HandleTypeDef *huart)
@@ -119,7 +121,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
     if (rxIndex == 0)
     {
-        if (rxByte == 0x65)
+        if (rxByte == 0x65 || rxByte == 0x66)
         {
             rxBuffer[rxIndex++] = rxByte;
         }
@@ -128,22 +130,37 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     {
         rxBuffer[rxIndex++] = rxByte;
 
-        if (rxIndex >= sizeof(rxBuffer))
-        {
-            if (rxBuffer[4] == 0xFF &&
-                rxBuffer[5] == 0xFF &&
-                rxBuffer[6] == 0xFF)
-            {
-                touchEvent.PageID = rxBuffer[1];
-                touchEvent.ComponentID = rxBuffer[2];
-                touchEvent.Event = rxBuffer[3];
+        uint8_t packetLength =
+            (rxBuffer[0] == 0x65) ? 7 : 5;
 
-                touchPending = 1;
+        if (rxIndex >= packetLength)
+        {
+            if (rxBuffer[packetLength - 3] == 0xFF &&
+                rxBuffer[packetLength - 2] == 0xFF &&
+                rxBuffer[packetLength - 1] == 0xFF)
+            {
+                if (rxBuffer[0] == 0x65)
+                {
+                    touchEvent.PageID = rxBuffer[1];
+                    touchEvent.ComponentID = rxBuffer[2];
+                    touchEvent.Event = rxBuffer[3];
+
+                    touchPending = 1;
+                }
+                else if (rxBuffer[0] == 0x66)
+                {
+                    currentPage = rxBuffer[1];
+                }
             }
 
             rxIndex = 0;
         }
     }
 
-    HAL_UART_Receive_IT(nextionUart, &rxByte, 1);
+    HAL_UART_Receive_IT(huart, &rxByte, 1);
+}
+
+uint8_t Nextion_GetCurrentPage(void)
+{
+    return currentPage;
 }

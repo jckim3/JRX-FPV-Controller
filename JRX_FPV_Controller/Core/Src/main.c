@@ -68,8 +68,6 @@ const uint16_t ledPins[4] = {
     GPIO_PIN_15   // Blue
 };
 
-// Touch Counter
-uint32_t touchCount = 0;
 
 // LCD Update Control
 uint32_t lastLcdTick = 0;
@@ -89,9 +87,10 @@ void MX_USB_HOST_Process(void);
 
 /* USER CODE BEGIN PFP */
 void Nextion_SendCommand(const char *cmd);
-void PS4_UpdateLCD(void);
-static void RC_Safety_UpdateLCD(void);
-static void RC_Model_UpdateLCD(void);
+static void PS4_UpdateLCD(uint8_t force);
+static void RC_Safety_UpdateLCD(uint8_t force);
+static void RC_Model_UpdateLCD(uint8_t force);
+static void RC_Channel_UpdateLCD(uint8_t force);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -146,7 +145,6 @@ int main(void)
   // Initialize Nextion display
   Nextion_SendCommand("dim=100");
   Nextion_SendCommand("page 0");
-  Nextion_SendCommand("n0.val=0");
 
 
   /* USER CODE END 2 */
@@ -174,35 +172,24 @@ int main(void)
       RC_Safety_Update();
       RC_Model_Update();
       RC_Update();
-      PS4_UpdateLCD();
-      RC_Safety_UpdateLCD();
-      RC_Model_UpdateLCD();
 
-      // Process Nextion Touch Event
-      NextionTouchEvent_t event;
+      static uint8_t lastPage = 0xFF;
 
-      if (Nextion_GetTouchEvent(&event))
+      uint8_t page = Nextion_GetCurrentPage();
+      uint8_t pageChanged = (page != lastPage);
+      if (page == 0)
       {
-          if (event.PageID == 0 && event.Event == 0)
-          {
-              switch (event.ComponentID)
-              {
-                  case 4:  // COUNT UP
-                      touchCount++;
-                      Nextion_SetNumber("n0", touchCount);
-                      break;
-
-                  case 5:  // RESET
-                      touchCount = 0;
-                      Nextion_SetNumber("n0", touchCount);
-                      break;
-
-                  default:
-                      break;
-              }
-          }
+    	    PS4_UpdateLCD(pageChanged);
+    	    RC_Safety_UpdateLCD(pageChanged);
+    	    RC_Model_UpdateLCD(pageChanged);
       }
-
+      else if (page == 1)
+      {
+    	    RC_Channel_UpdateLCD(pageChanged);
+    	    RC_Safety_UpdateLCD(pageChanged);
+    	    RC_Model_UpdateLCD(pageChanged);
+      }
+      lastPage = page;
       // LED Chaser
       if (HAL_GetTick() - lastLedTick >= 250)
       {
@@ -272,12 +259,12 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-void PS4_UpdateLCD(void)
+static void PS4_UpdateLCD(uint8_t force)
 {
     uint32_t now = HAL_GetTick();
 
     // Update LCD every 100 ms
-    if (now - lastLcdTick < 100)
+    if (!force && (now - lastLcdTick < 100))
         return;
 
     lastLcdTick = now;
@@ -285,7 +272,7 @@ void PS4_UpdateLCD(void)
     // Check PS4 communication
     uint8_t connected = Gamepad_IsConnected();
 
-    if (connected != ps4Connected)
+    if (force || connected != ps4Connected)
     {
         ps4Connected = connected;
 
@@ -305,39 +292,39 @@ void PS4_UpdateLCD(void)
         return;
 
     // Left Stick X
-    if (gamepad.LX != lastLX)
+    if (force || gamepad.LX != lastLX)
     {
         lastLX = gamepad.LX;
         Nextion_SetNumber("n1", gamepad.LX);
     }
 
     // Left Stick Y
-    if (gamepad.LY != lastLY)
+    if (force || gamepad.LY != lastLY)
     {
         lastLY = gamepad.LY;
         Nextion_SetNumber("n2", gamepad.LY);
     }
 
     // Right Stick X
-    if (gamepad.RX != lastRX)
+    if (force || gamepad.RX != lastRX)
     {
         lastRX = gamepad.RX;
         Nextion_SetNumber("n3", gamepad.RX);
     }
 
     // Right Stick Y
-    if (gamepad.RY != lastRY)
+    if (force || gamepad.RY != lastRY)
     {
         lastRY = gamepad.RY;
         Nextion_SetNumber("n4", gamepad.RY);
     }
 }
 
-static void RC_Safety_UpdateLCD(void)
+static void RC_Safety_UpdateLCD(uint8_t force)
 {
     static int32_t lastState = -1;
 
-    if (lastState == (int32_t)rcSafetyState)
+    if (!force && lastState == (int32_t)rcSafetyState)
         return;
 
     switch (rcSafetyState)
@@ -367,13 +354,13 @@ static void RC_Safety_UpdateLCD(void)
     lastState = (int32_t)rcSafetyState;
 }
 
-static void RC_Model_UpdateLCD(void)
+static void RC_Model_UpdateLCD(uint8_t force)
 {
     static int32_t lastModel = -1;
 
     RC_ModelType_t model = RC_Model_GetType();
 
-    if (lastModel == (int32_t)model)
+    if (!force && lastModel == (int32_t)model)
         return;
 
     char text[40];
@@ -384,6 +371,49 @@ static void RC_Model_UpdateLCD(void)
     Nextion_SetText("tModel", text);
 
     lastModel = (int32_t)model;
+}
+
+static void RC_Channel_UpdateLCD(uint8_t force)
+{
+    static uint32_t lastTick = 0;
+    static uint16_t lastChannels[16] = {0};
+
+    uint32_t now = HAL_GetTick();
+
+    if (!force && (now - lastTick < 100))
+        return;
+
+    lastTick = now;
+
+    char obj[12];
+
+    for (uint8_t i = 0; i < RC_CHANNEL_COUNT; i++)
+    {
+        uint16_t value = rcChannels[i];
+
+        if (!force && lastChannels[i] == value)
+            continue;
+
+        int32_t percent =
+            ((int32_t)value - RC_MIN) * 100
+            / (RC_MAX - RC_MIN);
+
+        if (percent < 0)
+            percent = 0;
+
+        if (percent > 100)
+            percent = 100;
+
+        // Number component
+        snprintf(obj, sizeof(obj), "n%d", i);
+        Nextion_SetNumber(obj, value);
+
+        // Progress bar component
+        snprintf(obj, sizeof(obj), "j%d", i);
+        Nextion_SetNumber(obj, percent);
+
+        lastChannels[i] = value;
+    }
 }
 /* USER CODE END 4 */
 
