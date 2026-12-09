@@ -1,3 +1,29 @@
+### v0.2.8 - Model Profile & AUX Channel Mapping (2026-12-08)
+
+- Added rc_model.c and rc_model.h.
+- Added four model profiles:
+  - AIRPLANE
+  - CAR
+  - HELICOPTER
+  - CUSTOM
+- Implemented D-Pad model selection.
+- Added model status display on Nextion LCD.
+- Restricted model switching to DISARMED state.
+- Separated channel mapping by model profile.
+- Implemented CUSTOM AUX channel mapping.
+- Added momentary, toggle, analog and 3-state controls.
+- Kept motor arming and throttle output disabled.
+- Other model mappings reserved for future development.
+
+### v0.2.7 - Button Edge Detection (2026-12-08)
+
+- Added Gamepad_Update().
+- Added Gamepad_JustPressed().
+- Added Gamepad_JustReleased().
+- Implemented rising and falling edge detection.
+- Prevented false press events on reconnection.
+- Verified button press and release counters.
+
 ### v0.2.6 - ARM Status Display (2026-12-08)
 
 - Redesigned Nextion LCD layout.

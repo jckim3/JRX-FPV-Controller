@@ -34,6 +34,7 @@
 #include "nextion.h"
 #include "rc_channels.h"
 #include "rc_safety.h"
+#include "rc_model.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -90,6 +91,7 @@ void MX_USB_HOST_Process(void);
 void Nextion_SendCommand(const char *cmd);
 void PS4_UpdateLCD(void);
 static void RC_Safety_UpdateLCD(void);
+static void RC_Model_UpdateLCD(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -132,6 +134,7 @@ int main(void)
   MX_USB_HOST_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  RC_Model_Init();
   Gamepad_Init();
   Nextion_Init(&huart2);
   RC_Init();
@@ -169,9 +172,11 @@ int main(void)
           buttonReleaseCount++;
       }
       RC_Safety_Update();
+      RC_Model_Update();
       RC_Update();
       PS4_UpdateLCD();
       RC_Safety_UpdateLCD();
+      RC_Model_UpdateLCD();
 
       // Process Nextion Touch Event
       NextionTouchEvent_t event;
@@ -360,6 +365,25 @@ static void RC_Safety_UpdateLCD(void)
     }
 
     lastState = (int32_t)rcSafetyState;
+}
+
+static void RC_Model_UpdateLCD(void)
+{
+    static int32_t lastModel = -1;
+
+    RC_ModelType_t model = RC_Model_GetType();
+
+    if (lastModel == (int32_t)model)
+        return;
+
+    char text[40];
+
+    snprintf(text, sizeof(text),
+             "MODEL: %s", RC_Model_GetName());
+
+    Nextion_SetText("tModel", text);
+
+    lastModel = (int32_t)model;
 }
 /* USER CODE END 4 */
 

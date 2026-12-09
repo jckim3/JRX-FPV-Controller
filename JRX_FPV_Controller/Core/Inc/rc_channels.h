@@ -17,6 +17,14 @@
 #define CH_THROTTLE         2
 #define CH_YAW              3
 #define CH_ARM              4
+#define CH_FLIGHT_MODE  5
+#define CH_BEEPER       6
+#define CH_TURTLE       7
+#define CH_AUX1         8
+#define CH_AUX2         9
+#define CH_AUX3        10
+#define CH_AUX4        11
+#define CH_AUX5        12
 
 extern uint16_t rcChannels[RC_CHANNEL_COUNT];
 
