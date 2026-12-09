@@ -1,3 +1,13 @@
+### v0.2.5 - CSC Safety Controller (2026-12-08)
+
+- Added rc_safety.c and rc_safety.h.
+- Implemented DJI-style Combination Stick Command.
+- Implemented 2-second ARM request detection.
+- Implemented ARM request state latching.
+- Implemented L1 + R1 DISARM command.
+- Added startup and reconnection safety logic.
+- Actual motor arming remains disabled.
+
 ### v0.2.4 - RC Channel Mapping (2026-12-08)
 
 - Added rc_channels.c and rc_channels.h.

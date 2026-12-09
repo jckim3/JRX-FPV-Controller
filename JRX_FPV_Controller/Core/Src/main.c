@@ -33,6 +33,7 @@
 #include "gamepad.h"
 #include "nextion.h"
 #include "rc_channels.h"
+#include "rc_safety.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -132,6 +133,7 @@ int main(void)
   Gamepad_Init();
   Nextion_Init(&huart2);
   RC_Init();
+  RC_Safety_Init();
 
 
   HAL_Delay(1000);
@@ -154,6 +156,7 @@ int main(void)
       MX_USB_HOST_Process();
 
       /* USER CODE BEGIN 3 */
+      RC_Safety_Update();
       RC_Update();
       PS4_UpdateLCD();
 
