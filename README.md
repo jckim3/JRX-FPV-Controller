@@ -1,3 +1,13 @@
+### v0.2.6 - ARM Status Display (2026-12-08)
+
+- Redesigned Nextion LCD layout.
+- Updated joystick display fonts.
+- Added ARM status text component.
+- Implemented RC_Safety_UpdateLCD().
+- Added color-coded ARM request status.
+- Optimized LCD updates on state changes.
+- Actual motor arming remains disabled.
+
 ### v0.2.5 - CSC Safety Controller (2026-12-08)
 
 - Added rc_safety.c and rc_safety.h.

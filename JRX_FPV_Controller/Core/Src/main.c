@@ -88,6 +88,7 @@ void MX_USB_HOST_Process(void);
 /* USER CODE BEGIN PFP */
 void Nextion_SendCommand(const char *cmd);
 void PS4_UpdateLCD(void);
+static void RC_Safety_UpdateLCD(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -159,6 +160,7 @@ int main(void)
       RC_Safety_Update();
       RC_Update();
       PS4_UpdateLCD();
+      RC_Safety_UpdateLCD();
 
       // Process Nextion Touch Event
       NextionTouchEvent_t event;
@@ -313,6 +315,40 @@ void PS4_UpdateLCD(void)
         lastRY = gamepad.RY;
         Nextion_SetNumber("n4", gamepad.RY);
     }
+}
+
+static void RC_Safety_UpdateLCD(void)
+{
+    static int32_t lastState = -1;
+
+    if (lastState == (int32_t)rcSafetyState)
+        return;
+
+    switch (rcSafetyState)
+    {
+        case RC_DISARMED:
+
+            Nextion_SetText("tArm", "DISARMED");
+            Nextion_SetColor("tArm", 63488);
+            break;
+
+        case RC_ARM_PENDING:
+
+            Nextion_SetText("tArm", "ARM PENDING");
+            Nextion_SetColor("tArm", 65504);
+            break;
+
+        case RC_ARM_REQUESTED:
+
+            Nextion_SetText("tArm", "ARM REQUESTED");
+            Nextion_SetColor("tArm", 2016);
+            break;
+
+        default:
+            return;
+    }
+
+    lastState = (int32_t)rcSafetyState;
 }
 /* USER CODE END 4 */
 
