@@ -1,3 +1,13 @@
+### v0.3.0 - CRSF Packet Encoder (2026-12-08)
+
+- Added crsf.c and crsf.h.
+- Implemented CRC-8/DVB-S2 (Polynomial 0xD5).
+- Implemented 16-channel 11-bit packing.
+- Implemented 22-byte RC channel payload.
+- Implemented 26-byte CRSF RC packet generation.
+- Verified CRC and channel payload independently.
+- UART transmission remains disabled.
+
 ### v0.2.9 - RC Channel Monitor (2026-12-08)
 
 - Added Nextion Channel Monitor page.

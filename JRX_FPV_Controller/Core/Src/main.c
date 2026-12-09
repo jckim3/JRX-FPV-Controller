@@ -35,6 +35,7 @@
 #include "rc_channels.h"
 #include "rc_safety.h"
 #include "rc_model.h"
+#include "crsf.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -67,6 +68,8 @@ const uint16_t ledPins[4] = {
     GPIO_PIN_14,  // Red
     GPIO_PIN_15   // Blue
 };
+uint8_t crsfPayload[CRSF_PAYLOAD_SIZE];
+uint8_t crsfPacket[CRSF_PACKET_SIZE];
 
 
 // LCD Update Control
@@ -78,6 +81,8 @@ uint8_t lastLX = 128;
 uint8_t lastLY = 128;
 uint8_t lastRX = 128;
 uint8_t lastRY = 128;
+
+volatile uint8_t crcTest = 0;
 
 /* USER CODE END PV */
 
@@ -138,6 +143,10 @@ int main(void)
   Nextion_Init(&huart2);
   RC_Init();
   RC_Safety_Init();
+  CRSF_Init();
+
+  const uint8_t testData[] = "123456789";
+  crcTest = CRSF_CalculateCRC(testData, 9);
 
 
   HAL_Delay(1000);
@@ -172,6 +181,7 @@ int main(void)
       RC_Safety_Update();
       RC_Model_Update();
       RC_Update();
+      CRSF_BuildPacket(rcChannels, crsfPacket);
 
       static uint8_t lastPage = 0xFF;
 
