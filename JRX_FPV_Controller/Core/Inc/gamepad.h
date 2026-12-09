@@ -50,4 +50,10 @@ extern Gamepad_t gamepad;
 void Gamepad_Init(void);
 uint8_t Gamepad_IsConnected(void);
 
+
+void Gamepad_Update(void);
+
+uint8_t Gamepad_JustPressed(uint32_t button);
+uint8_t Gamepad_JustReleased(uint32_t button);
+
 #endif

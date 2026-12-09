@@ -4,6 +4,11 @@
 #include <string.h>
 
 Gamepad_t gamepad;
+static uint32_t previousButtons = 0;
+static uint32_t pressedButtons = 0;
+static uint32_t releasedButtons = 0;
+
+static uint8_t wasConnected = 0;
 
 void Gamepad_Init(void)
 {
@@ -15,6 +20,11 @@ void Gamepad_Init(void)
     gamepad.RY = 128;
 
     gamepad.Buttons1 = 0x08;
+
+    previousButtons = 0;
+    pressedButtons = 0;
+    releasedButtons = 0;
+    wasConnected = 0;
 }
 
 uint8_t Gamepad_IsConnected(void)
@@ -88,4 +98,48 @@ uint8_t Gamepad_IsPressed(uint32_t button)
 uint8_t Gamepad_GetDPad(void)
 {
     return gamepad.Buttons1 & 0x0F;
+}
+
+void Gamepad_Update(void)
+{
+    pressedButtons = 0;
+    releasedButtons = 0;
+
+    if (!Gamepad_IsConnected())
+    {
+        previousButtons = 0;
+        wasConnected = 0;
+        return;
+    }
+
+    uint32_t currentButtons = Gamepad_GetButtons();
+
+    // First connection or reconnection
+    if (!wasConnected)
+    {
+        previousButtons = currentButtons;
+        wasConnected = 1;
+        return;
+    }
+
+    // Rising edge
+    pressedButtons =
+        currentButtons & ~previousButtons;
+
+    // Falling edge
+    releasedButtons =
+        previousButtons & ~currentButtons;
+
+    previousButtons = currentButtons;
+}
+
+uint8_t Gamepad_JustPressed(uint32_t button)
+{
+    return (pressedButtons & button) != 0;
+}
+
+
+uint8_t Gamepad_JustReleased(uint32_t button)
+{
+    return (releasedButtons & button) != 0;
 }

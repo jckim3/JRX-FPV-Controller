@@ -54,7 +54,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+volatile uint32_t buttonPressCount = 0;
+volatile uint32_t buttonReleaseCount = 0;
 // LED Control
 uint32_t lastLedTick = 0;
 uint8_t ledIndex = 0;
@@ -157,6 +158,16 @@ int main(void)
       MX_USB_HOST_Process();
 
       /* USER CODE BEGIN 3 */
+      Gamepad_Update();
+      if (Gamepad_JustPressed(PS4_TRIANGLE))
+      {
+          buttonPressCount++;
+      }
+
+      if (Gamepad_JustReleased(PS4_TRIANGLE))
+      {
+          buttonReleaseCount++;
+      }
       RC_Safety_Update();
       RC_Update();
       PS4_UpdateLCD();
